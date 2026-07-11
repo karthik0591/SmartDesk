@@ -1,0 +1,104 @@
+<div class="page-layout">
+  <app-sidebar></app-sidebar>
+  <app-header [title]="'New Ticket'"></app-header>
+
+  <main class="page-content">
+    <div class="page-header animate-fade-in-up">
+      <h1 class="page-title">Create New Ticket</h1>
+      <p class="page-subtitle">Submit a support request and our AI will help route it</p>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast toast-success" *ngIf="showToast">
+      ✓ {{ toastMessage }}
+    </div>
+
+    <div class="form-card glass-card animate-fade-in-up" style="animation-delay: 50ms">
+      <!-- Error message -->
+      <div class="form-error-banner" *ngIf="error" id="create-error">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+          <circle cx="8" cy="8" r="7" stroke="currentColor" stroke-width="1.5"/>
+          <path d="M8 5v3.5M8 11h.01" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+        <span>{{ error }}</span>
+      </div>
+
+      <form [formGroup]="ticketForm" (ngSubmit)="onSubmit()" id="ticket-create-form">
+        <div class="form-group">
+          <label class="form-label" for="title">Title *</label>
+          <input
+            class="form-input"
+            type="text"
+            id="title"
+            formControlName="title"
+            placeholder="Brief summary of the issue">
+          <span class="form-error"
+            *ngIf="ticketForm.get('title')?.hasError('required') && ticketForm.get('title')?.touched">
+            Title is required
+          </span>
+          <span class="form-error"
+            *ngIf="ticketForm.get('title')?.hasError('minlength') && ticketForm.get('title')?.touched">
+            Title must be at least 5 characters
+          </span>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="description">Description *</label>
+          <textarea
+            class="form-textarea"
+            id="description"
+            formControlName="description"
+            placeholder="Describe the issue in detail. Include steps to reproduce, expected behavior, and any error messages."
+            rows="6"></textarea>
+          <span class="form-error"
+            *ngIf="ticketForm.get('description')?.hasError('required') && ticketForm.get('description')?.touched">
+            Description is required
+          </span>
+          <span class="form-error"
+            *ngIf="ticketForm.get('description')?.hasError('minlength') && ticketForm.get('description')?.touched">
+            Description must be at least 20 characters
+          </span>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="priority">Priority</label>
+            <select class="form-select" id="priority" formControlName="priority">
+              <option value="low">Low</option>
+              <option value="medium">Medium</option>
+              <option value="high">High</option>
+              <option value="critical">Critical</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="category">Category</label>
+            <select class="form-select" id="category" formControlName="category">
+              <option value="">Select a category</option>
+              <option *ngFor="let cat of categories" [value]="cat.id">{{ cat.name }}</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group animate-fade-in-up" style="animation-delay: 200ms" *ngIf="isHardwareCategory">
+          <label class="form-label" for="asset">Affected Asset (Optional)</label>
+          <select class="form-select" id="asset" formControlName="asset">
+            <option value="">Select an asset...</option>
+            <option *ngFor="let asset of assets" [value]="asset.id">
+              {{ asset.name }} ({{ asset.serial_number || 'N/A' }})
+            </option>
+          </select>
+        </div>
+
+        <div class="form-actions">
+          <a routerLink="/tickets" class="btn btn-secondary" id="cancel-btn">Cancel</a>
+          <button type="submit" class="btn btn-primary" [disabled]="loading" id="submit-ticket-btn">
+            <div class="spinner spinner-sm" *ngIf="loading"></div>
+            <span *ngIf="!loading">Submit Ticket</span>
+            <span *ngIf="loading">Submitting...</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </main>
+</div>

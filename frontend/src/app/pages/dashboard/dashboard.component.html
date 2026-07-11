@@ -1,0 +1,186 @@
+<div class="page-layout">
+  <app-sidebar></app-sidebar>
+  <app-header [title]="'Dashboard'"></app-header>
+
+  <main class="page-content">
+    <!-- Welcome section -->
+    <div class="welcome-section animate-fade-in-up" id="welcome-section">
+      <h1 class="page-title">{{ greeting }}, {{ userName }}! 👋</h1>
+      <p class="page-subtitle">Here's an overview of your IT service desk</p>
+    </div>
+
+    <!-- Loading state -->
+    <div class="loading-container" *ngIf="loading">
+      <div class="spinner"></div>
+      <span>Loading dashboard...</span>
+    </div>
+
+    <!-- Error state -->
+    <div class="error-container glass-card" *ngIf="error && !loading">
+      <span class="error-icon">⚠️</span>
+      <span class="error-message">{{ error }}</span>
+      <button class="btn btn-secondary btn-sm" (click)="loadDashboardData()">Retry</button>
+    </div>
+
+    <!-- Stats Grid -->
+    <div class="stats-grid" *ngIf="!loading && !error">
+      <div class="stat-card glass-card animate-fade-in-up" id="stat-total">
+        <div class="stat-icon stat-icon-blue">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <path d="M4 4h16a2 2 0 012 2v12a2 2 0 01-2 2H4a2 2 0 01-2-2V6a2 2 0 012-2z" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M8 10h8M8 14h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="stat-content">
+          <span class="stat-value">{{ stats.total }}</span>
+          <span class="stat-label">Total Tickets</span>
+        </div>
+      </div>
+
+      <div class="stat-card glass-card animate-fade-in-up" style="animation-delay: 50ms" id="stat-open">
+        <div class="stat-icon stat-icon-open">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M12 8v4l2 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="stat-content">
+          <span class="stat-value">{{ stats.open }}</span>
+          <span class="stat-label">Open</span>
+        </div>
+      </div>
+
+      <div class="stat-card glass-card animate-fade-in-up" style="animation-delay: 100ms" id="stat-in-progress">
+        <div class="stat-icon stat-icon-progress">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="stat-content">
+          <span class="stat-value">{{ stats.in_progress }}</span>
+          <span class="stat-label">In Progress</span>
+        </div>
+      </div>
+
+      <div class="stat-card glass-card animate-fade-in-up" style="animation-delay: 150ms" id="stat-resolved">
+        <div class="stat-icon stat-icon-resolved">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M8 12l3 3 5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="stat-content">
+          <span class="stat-value">{{ stats.resolved }}</span>
+          <span class="stat-label">Resolved</span>
+        </div>
+      </div>
+
+      <div class="stat-card glass-card animate-fade-in-up" style="animation-delay: 200ms" id="stat-critical">
+        <div class="stat-icon stat-icon-critical">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M12 9v4M12 17h.01" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="stat-content">
+          <span class="stat-value">{{ stats.critical }}</span>
+          <span class="stat-label">Critical</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Admin Analytics Dashboard -->
+    <div class="admin-dashboard animate-fade-in-up" style="animation-delay: 250ms" *ngIf="!loading && !error && adminData">
+      <h2 class="section-title">Helpdesk Analytics</h2>
+      
+      <div class="charts-grid">
+        <!-- Category Distribution (Pie Chart) -->
+        <div class="chart-card glass-card">
+          <h3 class="chart-title">Tickets by Category</h3>
+          <div class="chart-container">
+            <canvas baseChart
+              [data]="categoryChartData"
+              [options]="pieChartOptions"
+              [type]="pieChartType">
+            </canvas>
+          </div>
+        </div>
+
+        <!-- Status Distribution (Bar Chart) -->
+        <div class="chart-card glass-card">
+          <h3 class="chart-title">Tickets by Status</h3>
+          <div class="chart-container">
+            <canvas baseChart
+              [data]="statusChartData"
+              [options]="barChartOptions"
+              [type]="barChartType">
+            </canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent SLA Breaches -->
+      <div class="breaches-section" *ngIf="adminData.recent_breaches.length > 0">
+        <h3 class="section-title">Recent SLA Breaches</h3>
+        <div class="recent-tickets">
+          <a *ngFor="let breach of adminData.recent_breaches"
+             [routerLink]="['/tickets', breach.ticket_id]"
+             class="ticket-row glass-card breach-row">
+            <div class="ticket-row-main">
+              <span class="ticket-row-title">{{ breach.ticket_title }}</span>
+              <span class="ticket-row-meta">{{ breach.breach_type }} Breach · Expected by: {{ breach.breached_at | date:'short' }}</span>
+            </div>
+            <div class="ticket-row-badges">
+              <app-status-badge [value]="breach.priority" type="priority"></app-status-badge>
+            </div>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="section animate-fade-in-up" style="animation-delay: 250ms" *ngIf="!loading && !error">
+      <h2 class="section-title">Quick Actions</h2>
+      <div class="actions-row">
+        <a routerLink="/tickets/new" class="action-card glass-card" id="action-new-ticket"
+           *ngIf="currentUser?.role === 'employee' || currentUser?.role === 'admin'">
+          <div class="action-icon action-icon-blue">✨</div>
+          <div class="action-text">
+            <span class="action-title">New Ticket</span>
+            <span class="action-desc">Submit a support request</span>
+          </div>
+        </a>
+        <a routerLink="/tickets" class="action-card glass-card" id="action-view-tickets">
+          <div class="action-icon action-icon-purple">📋</div>
+          <div class="action-text">
+            <span class="action-title">View All Tickets</span>
+            <span class="action-desc">Browse and manage tickets</span>
+          </div>
+        </a>
+      </div>
+    </div>
+
+    <!-- Recent Tickets -->
+    <div class="section animate-fade-in-up" style="animation-delay: 300ms" *ngIf="!loading && !error && recentTickets.length > 0">
+      <div class="section-header">
+        <h2 class="section-title">Recent Tickets</h2>
+        <a routerLink="/tickets" class="section-link">View all →</a>
+      </div>
+      <div class="recent-tickets">
+        <a *ngFor="let ticket of recentTickets"
+           [routerLink]="['/tickets', ticket.id]"
+           class="ticket-row glass-card"
+           [id]="'recent-ticket-' + ticket.id">
+          <div class="ticket-row-main">
+            <span class="ticket-row-title">{{ ticket.title }}</span>
+            <span class="ticket-row-meta">{{ ticket.created_by.username }} · {{ ticket.created_at | date:'short' }}</span>
+          </div>
+          <div class="ticket-row-badges">
+            <app-status-badge [value]="ticket.status" type="status"></app-status-badge>
+            <app-status-badge [value]="ticket.priority" type="priority"></app-status-badge>
+          </div>
+        </a>
+      </div>
+    </div>
+  </main>
+</div>

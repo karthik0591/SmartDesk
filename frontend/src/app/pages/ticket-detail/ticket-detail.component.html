@@ -1,0 +1,186 @@
+<div class="page-layout">
+  <app-sidebar></app-sidebar>
+  <app-header [title]="'Ticket Details'"></app-header>
+
+  <main class="page-content">
+    <!-- Toast -->
+    <div class="toast" [ngClass]="'toast-' + toastType" *ngIf="showToast">
+      {{ toastMessage }}
+    </div>
+
+    <!-- Back button -->
+    <button class="btn btn-secondary btn-sm back-btn" (click)="goBack()" id="back-btn">
+      ← Back to Tickets
+    </button>
+
+    <!-- Loading -->
+    <div class="loading-container" *ngIf="loading">
+      <div class="spinner"></div>
+      <span>Loading ticket...</span>
+    </div>
+
+    <!-- Error -->
+    <div class="error-container glass-card" *ngIf="error && !loading">
+      <span class="error-icon">⚠️</span>
+      <span class="error-message">{{ error }}</span>
+      <button class="btn btn-secondary btn-sm" (click)="goBack()">Go Back</button>
+    </div>
+
+    <!-- Ticket detail -->
+    <div class="ticket-detail" *ngIf="ticket && !loading" id="ticket-detail">
+      <!-- Main info card -->
+      <div class="detail-main glass-card animate-fade-in-up">
+        <div class="detail-header">
+          <div class="detail-header-left">
+            <span class="detail-id">#{{ ticket.id | slice:0:8 }}</span>
+            <div class="detail-badges">
+              <app-status-badge [value]="ticket.status" type="status"></app-status-badge>
+              <app-status-badge [value]="ticket.priority" type="priority"></app-status-badge>
+            </div>
+          </div>
+        </div>
+
+        <h1 class="detail-title">{{ ticket.title }}</h1>
+
+        <div class="detail-description" *ngIf="ticket.description">
+          <h3 class="detail-section-title">Description</h3>
+          <p class="detail-desc-text">{{ ticket.description }}</p>
+        </div>
+
+        <!-- AI Predictions -->
+        <div class="detail-predictions" *ngIf="ticket.predicted_category || ticket.predicted_priority">
+          <h3 class="detail-section-title">🤖 AI Predictions</h3>
+          <div class="prediction-grid">
+            <div class="prediction-item" *ngIf="ticket.predicted_category">
+              <span class="prediction-label">Predicted Category</span>
+              <span class="badge badge-prediction">{{ ticket.predicted_category }}</span>
+            </div>
+            <div class="prediction-item" *ngIf="ticket.predicted_priority">
+              <span class="prediction-label">Predicted Priority</span>
+              <span class="badge badge-prediction">{{ ticket.predicted_priority }}</span>
+            </div>
+            <div class="prediction-item" *ngIf="ticket.prediction_confidence !== null">
+              <span class="prediction-label">Confidence</span>
+              <div class="confidence-bar">
+                <div class="confidence-fill" [style.width.%]="(ticket.prediction_confidence || 0) * 100"></div>
+              </div>
+              <span class="confidence-value">{{ ((ticket.prediction_confidence || 0) * 100) | number:'1.0-0' }}%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Resolution -->
+        <div class="detail-resolution" *ngIf="ticket.resolution">
+          <h3 class="detail-section-title">✅ Resolution</h3>
+          <div class="resolution-card">
+            <p class="resolution-notes">{{ ticket.resolution.resolution_notes }}</p>
+            <div class="resolution-meta">
+              <span>Resolved by <strong>{{ ticket.resolution.resolved_by.username }}</strong></span>
+              <span>{{ ticket.resolution.resolved_at | date:'medium' }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sidebar info -->
+      <div class="detail-sidebar animate-fade-in-up" style="animation-delay: 100ms">
+        <!-- Details card -->
+        <div class="info-card glass-card">
+          <h3 class="info-card-title">Details</h3>
+          <div class="info-rows">
+            <div class="info-row">
+              <span class="info-label">Created by</span>
+              <span class="info-value">{{ ticket.created_by.username }}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Assigned to</span>
+              <span class="info-value">{{ ticket.assigned_to?.username || 'Unassigned' }}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Category</span>
+              <span class="info-value">{{ ticket.category?.name || 'None' }}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Created</span>
+              <span class="info-value">{{ ticket.created_at | date:'medium' }}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Updated</span>
+              <span class="info-value">{{ ticket.updated_at | date:'medium' }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Similar Tickets (agents/admins only) -->
+        <div class="similar-tickets-card glass-card" *ngIf="canManage && similarTickets.length > 0" id="similar-tickets-section">
+          <h3 class="info-card-title">💡 Suggested Resolutions</h3>
+          <div class="similar-ticket-list">
+            <div class="similar-ticket-item" *ngFor="let sim of similarTickets">
+              <div class="sim-header">
+                <span class="sim-title">{{ sim.title }}</span>
+                <span class="badge badge-prediction">{{ (sim.similarity_score * 100) | number:'1.0-0' }}% match</span>
+              </div>
+              <p class="sim-notes">{{ sim.resolution_notes | slice:0:100 }}{{ sim.resolution_notes.length > 100 ? '...' : '' }}</p>
+              <button class="btn btn-secondary btn-sm sim-apply-btn" (click)="applySuggestion(sim.resolution_notes)">
+                Use this
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Management form (agents/admins only) -->
+        <div class="management-card glass-card" *ngIf="canManage" id="management-section">
+          <h3 class="info-card-title">Manage Ticket</h3>
+
+          <div class="form-group">
+            <label class="form-label" for="update-status">Status</label>
+            <select class="form-select" id="update-status" [(ngModel)]="updateStatus">
+              <option value="open">Open</option>
+              <option value="in_progress">In Progress</option>
+              <option value="resolved">Resolved</option>
+              <option value="closed">Closed</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="update-priority">Priority</label>
+            <select class="form-select" id="update-priority" [(ngModel)]="updatePriority">
+              <option value="low">Low</option>
+              <option value="medium">Medium</option>
+              <option value="high">High</option>
+              <option value="critical">Critical</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="update-assignee">Assign to</label>
+            <select class="form-select" id="update-assignee" [(ngModel)]="updateAssignee">
+              <option value="">Unassigned</option>
+              <option *ngFor="let agent of agents" [value]="agent.id">
+                {{ agent.first_name ? (agent.first_name + ' ' + agent.last_name) : agent.username }}
+              </option>
+            </select>
+          </div>
+
+          <button class="btn btn-primary btn-sm" style="width: 100%" (click)="updateTicket()"
+                  [disabled]="updating" id="update-ticket-btn">
+            {{ updating ? 'Updating...' : 'Update Ticket' }}
+          </button>
+
+          <!-- Resolve section -->
+          <div class="resolve-section" *ngIf="ticket.status !== 'resolved' && ticket.status !== 'closed'">
+            <h4 class="resolve-title">Resolve Ticket</h4>
+            <div class="form-group">
+              <textarea class="form-textarea" id="resolution-notes" [(ngModel)]="resolutionNotes"
+                        placeholder="Enter resolution notes..." rows="3"></textarea>
+            </div>
+            <button class="btn btn-primary btn-sm resolve-btn" (click)="resolveTicket()"
+                    [disabled]="resolving || !resolutionNotes.trim()" id="resolve-ticket-btn">
+              {{ resolving ? 'Resolving...' : '✓ Resolve' }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>

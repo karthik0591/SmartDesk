@@ -1,0 +1,116 @@
+<div class="page-layout">
+  <app-sidebar></app-sidebar>
+  <app-header [title]="'Tickets'"></app-header>
+
+  <main class="page-content">
+    <div class="page-header animate-fade-in-up">
+      <div class="header-row">
+        <div>
+          <h1 class="page-title">Tickets</h1>
+          <p class="page-subtitle">{{ totalCount }} total tickets</p>
+        </div>
+        <a routerLink="/tickets/new" class="btn btn-primary" id="create-ticket-btn">
+          <span>✨</span> New Ticket
+        </a>
+      </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="filter-bar glass-card animate-fade-in-up" style="animation-delay: 50ms" id="filter-bar">
+      <div class="filter-group">
+        <label class="filter-label">Status</label>
+        <select class="form-select filter-select" [(ngModel)]="statusFilter" (change)="applyFilters()" id="filter-status">
+          <option value="">All Status</option>
+          <option value="open">Open</option>
+          <option value="in_progress">In Progress</option>
+          <option value="resolved">Resolved</option>
+          <option value="closed">Closed</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label class="filter-label">Priority</label>
+        <select class="form-select filter-select" [(ngModel)]="priorityFilter" (change)="applyFilters()" id="filter-priority">
+          <option value="">All Priority</option>
+          <option value="low">Low</option>
+          <option value="medium">Medium</option>
+          <option value="high">High</option>
+          <option value="critical">Critical</option>
+        </select>
+      </div>
+      <button class="btn btn-secondary btn-sm" (click)="clearFilters()" id="clear-filters"
+              *ngIf="statusFilter || priorityFilter">
+        Clear Filters
+      </button>
+    </div>
+
+    <!-- Loading -->
+    <div class="loading-container" *ngIf="loading">
+      <div class="spinner"></div>
+      <span>Loading tickets...</span>
+    </div>
+
+    <!-- Error -->
+    <div class="error-container glass-card" *ngIf="error && !loading">
+      <span class="error-icon">⚠️</span>
+      <span class="error-message">{{ error }}</span>
+      <button class="btn btn-secondary btn-sm" (click)="loadTickets()">Retry</button>
+    </div>
+
+    <!-- Empty state -->
+    <div class="empty-state" *ngIf="!loading && !error && tickets.length === 0">
+      <div class="empty-state-icon">📭</div>
+      <div class="empty-state-title">No tickets found</div>
+      <div class="empty-state-description">
+        {{ (statusFilter || priorityFilter) ? 'Try adjusting your filters' : 'Create a new ticket to get started' }}
+      </div>
+    </div>
+
+    <!-- Ticket list -->
+    <div class="ticket-grid" *ngIf="!loading && !error && tickets.length > 0">
+      <a *ngFor="let ticket of tickets; let i = index"
+         [routerLink]="['/tickets', ticket.id]"
+         class="ticket-card glass-card animate-fade-in-up"
+         [style.animation-delay]="(i * 40) + 'ms'"
+         [id]="'ticket-card-' + ticket.id">
+        <div class="ticket-card-header">
+          <div class="ticket-card-badges">
+            <app-status-badge [value]="ticket.status" type="status"></app-status-badge>
+            <app-status-badge [value]="ticket.priority" type="priority"></app-status-badge>
+          </div>
+          <span class="ticket-card-id">#{{ ticket.id | slice:0:8 }}</span>
+        </div>
+
+        <h3 class="ticket-card-title">{{ ticket.title }}</h3>
+
+        <p class="ticket-card-desc" *ngIf="ticket.description">
+          {{ ticket.description | slice:0:100 }}{{ (ticket.description?.length || 0) > 100 ? '...' : '' }}
+        </p>
+
+        <div class="ticket-card-footer">
+          <div class="ticket-card-meta">
+            <span class="ticket-card-author">{{ ticket.created_by.username }}</span>
+            <span class="ticket-card-date">{{ ticket.created_at | date:'mediumDate' }}</span>
+          </div>
+          <div class="ticket-card-category" *ngIf="ticket.category">
+            {{ ticket.category.name }}
+          </div>
+        </div>
+
+        <div class="ticket-card-prediction" *ngIf="ticket.predicted_category || ticket.predicted_priority">
+          <span class="badge badge-prediction">🤖 AI Prediction</span>
+        </div>
+      </a>
+    </div>
+
+    <!-- Pagination -->
+    <div class="pagination" *ngIf="!loading && !error && tickets.length > 0" id="pagination">
+      <button class="btn btn-secondary btn-sm" (click)="previousPage()" [disabled]="!hasPrevious" id="prev-page">
+        ← Previous
+      </button>
+      <span class="pagination-info">Page {{ currentPage }}</span>
+      <button class="btn btn-secondary btn-sm" (click)="nextPage()" [disabled]="!hasNext" id="next-page">
+        Next →
+      </button>
+    </div>
+  </main>
+</div>
